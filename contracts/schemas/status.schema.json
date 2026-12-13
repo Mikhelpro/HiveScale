@@ -1,0 +1,188 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hivescale.invalid/schemas/v1/status.schema.json",
+  "title": "Device status",
+  "description": "Board to cloud, QoS 1, retained. Heartbeat and last will. The last will carries online=false and the boot_id it belongs to.",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": 1
+    },
+    "device_id": {
+      "type": "string",
+      "pattern": "^HS-[0-9A-Z]{4,16}$"
+    },
+    "boot_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "online": {
+      "type": "boolean"
+    },
+    "sent_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d(\\.\\d+)?Z$"
+    },
+    "uptime_s": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "firmware": {
+      "type": "string",
+      "maxLength": 64
+    },
+    "reset_reason": {
+      "type": "string",
+      "maxLength": 64
+    },
+    "rssi_dbm": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "installation_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 64
+    },
+    "queue_depth": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "queue_dropped": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "pairing_open": {
+      "type": "boolean",
+      "description": "True only during the physically enabled pairing window."
+    },
+    "calibration": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "version": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        "pairs": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "type": "number"
+            }
+          }
+        }
+      },
+      "required": [
+        "version"
+      ]
+    },
+    "tare": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "Applied tare as persisted on the board. Used to reconcile a lost acknowledgement.",
+      "properties": {
+        "version": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        "mass_g": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "command_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "installation_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 64
+        },
+        "applied_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d(\\.\\d+)?Z$"
+        }
+      },
+      "required": [
+        "version"
+      ]
+    },
+    "cells": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "properties": {
+          "raw": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "age_ms": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "spread": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "count": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "fault": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "required": [
+    "schema",
+    "device_id",
+    "boot_id",
+    "online"
+  ],
+  "additionalProperties": true
+}

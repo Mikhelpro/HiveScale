@@ -1,0 +1,16 @@
+.venv/
+node_modules/
+dist/
+!archive/usb/dist/
+__pycache__/
+*.pyc
+*.egg-info/
+.env
+.local/
+.pytest_cache/
+build/
+test-results/
+apps/mobile/.dart_tool/
+# real device or Wi-Fi secrets never belong in the repository
+secrets.h
+handoff/

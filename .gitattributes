@@ -1,0 +1,4 @@
+* text=auto eol=lf
+# Reference copies are hash-checked by verify_bundle.py. Never normalise them.
+baseline/** -text
+archive/** -text

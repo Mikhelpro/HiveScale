@@ -1,0 +1,71 @@
+# Local development stack. Not a production deployment.
+#   docker compose --env-file .env -f infra/docker-compose.yml up --build
+name: hivescale
+
+x-app: &app
+  image: hivescale:dev
+  build: { context: .., dockerfile: infra/Dockerfile }
+  environment: &env
+    HIVESCALE_ENV: development
+    HIVESCALE_AUTH_MODE: local
+    HIVESCALE_DATABASE_URL: postgresql://hivescale:${POSTGRES_PASSWORD:?run python tools/dev.py env}@db:5432/hivescale_demo
+    HIVESCALE_PUBLIC_URL: http://localhost:8000
+    HIVESCALE_MQTT_HOST: emqx
+    HIVESCALE_MQTT_PORT: "8883"
+    HIVESCALE_MQTT_CA_FILE: /certs/ca.crt
+    HIVESCALE_MQTT_PASSWORD: ${HIVESCALE_MQTT_PASSWORD:?run python tools/dev.py env}
+    HIVESCALE_DEMO_PASSWORD: ${HIVESCALE_DEMO_PASSWORD:?run python tools/dev.py env}
+  volumes: [certs:/certs, state:/app/.local]
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment: { POSTGRES_USER: hivescale, POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}", POSTGRES_DB: hivescale_demo }
+    volumes: [db:/var/lib/postgresql/data]
+    healthcheck: { test: [CMD, pg_isready, -U, hivescale, -d, hivescale_demo], interval: 3s, retries: 20 }
+
+  # Runs once: local CA, migrations, and demo data if the database is still empty.
+  init:
+    <<: *app
+    user: root
+    depends_on: { db: { condition: service_healthy } }
+    command:
+      - sh
+      - -ec
+      - |
+        test -f /certs/ca.crt || python tools/dev.py certs --out /certs --host emqx --host localhost
+        hivescale migrate
+        test -f .local/simulator.json || { hivescale reset-demo; hivescale seed-demo; }
+        chown -R 1000:1000 /certs .local
+
+  emqx:
+    image: emqx/emqx:5.8.6
+    depends_on: { init: { condition: service_completed_successfully }, db: { condition: service_healthy } }
+    environment: { EMQX_AUTHENTICATION__1__PASSWORD: "${POSTGRES_PASSWORD}" }
+    volumes:
+      - ./emqx/emqx.conf:/opt/emqx/etc/emqx.conf:ro
+      - ./emqx/acl.conf:/opt/emqx/etc/hivescale-acl.conf:ro
+      - certs:/opt/emqx/etc/hivescale-certs:ro
+    ports: ["127.0.0.1:8883:8883"]
+    healthcheck: { test: [CMD, /opt/emqx/bin/emqx, ctl, status], interval: 5s, timeout: 10s, retries: 30 }
+
+  api:
+    <<: *app
+    depends_on: { init: { condition: service_completed_successfully } }
+    ports: ["127.0.0.1:8000:8000"]
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request as u; u.urlopen('http://localhost:8000/readyz')"]
+      interval: 10s
+
+  worker:
+    <<: *app
+    command: hivescale-worker
+    restart: unless-stopped
+    depends_on: { emqx: { condition: service_healthy } }
+
+  simulator:
+    <<: *app
+    command: hivescale-sim
+    depends_on: { emqx: { condition: service_healthy } }
+
+volumes: { db: {}, certs: {}, state: {} }

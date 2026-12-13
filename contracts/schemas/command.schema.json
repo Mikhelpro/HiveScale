@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hivescale.invalid/schemas/v1/command.schema.json",
+  "title": "Command",
+  "description": "Cloud to board, QoS 1, never retained. The board must reject a command after expires_at, or when its clock is not synchronised.",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": 1
+    },
+    "device_id": {
+      "type": "string",
+      "pattern": "^HS-[0-9A-Z]{4,16}$"
+    },
+    "command_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "type": {
+      "enum": [
+        "tare_preview",
+        "tare_confirm",
+        "set_installation",
+        "claim_challenge"
+      ]
+    },
+    "installation_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 64
+    },
+    "issued_at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d(\\.\\d+)?Z$"
+    },
+    "expires_at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d(\\.\\d+)?Z$"
+    },
+    "params": {
+      "type": "object"
+    }
+  },
+  "required": [
+    "schema",
+    "device_id",
+    "command_id",
+    "type",
+    "installation_id",
+    "issued_at",
+    "expires_at",
+    "params"
+  ],
+  "additionalProperties": false
+}

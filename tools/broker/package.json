@@ -1,0 +1,7 @@
+{
+  "name": "hivescale-dev-broker",
+  "private": true,
+  "type": "module",
+  "description": "Local MQTT broker that enforces the same identities and topic directions as infra/emqx.",
+  "dependencies": { "aedes": "0.51.3", "pg": "8.13.1" }
+}

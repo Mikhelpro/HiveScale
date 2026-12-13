@@ -1,0 +1,13 @@
+**
+!requirements.lock
+!pyproject.toml
+!contracts/
+!apps/api/
+!apps/web/
+!services/
+!tools/simulator/
+!tools/dev.py
+**/node_modules
+**/dist
+**/__pycache__
+**/*.egg-info

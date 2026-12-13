@@ -1,0 +1,22 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "hivescale",
+      "runtimeExecutable": ".venv/Scripts/python.exe",
+      "runtimeArgs": [
+        "tools/dev.py",
+        "up"
+      ],
+      "port": 8000
+    },
+    {
+      "name": "local-page",
+      "runtimeExecutable": ".venv/Scripts/python.exe",
+      "runtimeArgs": [
+        "firmware/tests/local_page.py"
+      ],
+      "port": 8010
+    }
+  ]
+}

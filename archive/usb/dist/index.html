@@ -1,0 +1,132 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>HiveScale</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f6f1;color:#173b32;font:15px Arial,sans-serif}header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}header{background:white;border-bottom:1px solid #dedfd8;padding:18px max(5%,(100% - 1120px)/2)}b{font-size:22px;letter-spacing:-1px}b i{color:#ec9e19;font-size:28px;vertical-align:middle}main{max-width:1160px;padding:0 20px;margin:40px auto}h1{font-size:clamp(30px,4vw,42px);letter-spacing:-1.6px;margin:8px 0 26px}small,label{font:bold 11px Arial;letter-spacing:1.6px;text-transform:uppercase;color:#62796f}article{display:grid;grid-template-columns:1.35fr 1fr;gap:20px}section{padding:28px;background:white;border:1px solid #dde3dc;border-radius:22px}#map{background:#e5eee5 radial-gradient(#cedacf .85px,transparent 1px) 0 0/18px 18px;display:flex;flex-direction:column;justify-content:space-between}button,input,a{border:none;border-radius:10px;font:bold 14px Arial;padding:14px 18px;cursor:pointer;color:#173b32;text-decoration:none;background:#f1f4ef}button:hover,a:hover{filter:brightness(.94)}button:disabled{opacity:.48;cursor:default}.primary{background:#154c3e;color:white}.gold{background:#ffc455}#panel button{width:100%;margin-top:12px}input{border:1px solid #aaa;width:100%;margin:10px 0;font-size:19px;background:white}h2{font-size:28px;letter-spacing:-1px;margin:16px 0 10px}p,li{line-height:1.55;color:#556960}li{padding:6px}ol{padding-left:22px}#status{background:#edf1ec;border-radius:30px;padding:9px 14px;font-size:13px}svg{width:100%;display:block}#note{color:#9a4b15;line-height:1.5;margin-top:12px}strong{font-size:48px;letter-spacing:-2px}progress{width:100%;accent-color:#197056}footer{margin-top:18px;font-size:13px;color:#54695d}#trend{margin-top:20px}#trend svg{height:128px}g[role]{cursor:pointer}g[role]:hover rect{stroke:#e79d21;stroke-width:3}details{margin-top:24px;line-height:1.6}summary{cursor:pointer;font-weight:bold}@media(max-width:750px){article{grid-template-columns:1fr}main{margin:22px auto;padding:0 12px}section{padding:18px}header{padding:12px}a{font-size:12px;padding:10px}#map{padding:14px}}
+</style>
+<header><b><i>⬢</i> HiveScale</b><nav><span id=status>Disconnected</span><a href="Hive/Hive.ino" download>↓ Arduino sketch</a></nav></header>
+<main><small>Hive 01 &nbsp; / &nbsp; Four-cell scale</small><h1 id=heading>Set up your hive scale</h1>
+<article><section id=map><div class=row><b>Load cell layout</b><small>Top view</small></div>
+<svg viewBox="0 0 520 356" aria-label="Square frame with two sensors on each of the left and right rails">
+<defs><pattern id=comb width="48" height="28" patternUnits="userSpaceOnUse"><path d="M0 0H8L16 14 8 28H0 M16 14H32L40 0H48 M32 14L40 28H48" fill="none" stroke="#d69b31" opacity=".35"/></pattern></defs>
+<rect x="122" y="46" width="276" height="276" rx="13" fill="#14392c" opacity=".16"/>
+<rect x="122" y="38" width="276" height="276" rx="13" fill="#3d6153"/><rect x="143" y="59" width="234" height="234" rx="4" fill="#ffda83"/><rect x="143" y="59" width="234" height="234" fill="url(#comb)"/>
+<g fill="#ffc043" stroke="#243c31" stroke-width="5" transform="translate(260 176) rotate(28)"><ellipse cx="-23" cy="-5" rx="16" ry="24" fill="#fffef4"/><ellipse cx="23" cy="-5" rx="16" ry="24" fill="#fffef4"/><ellipse rx="17" ry="29"/><path d="M-17 0H17 M-14 14H14" stroke-width="8"/><circle cy="-23" r="12" fill="#243c31"/></g>
+<text x="260" y="344" fill="#496457" text-anchor="middle" font-size="12" letter-spacing="3">FRONT</text><g id=pads></g></svg>
+<div id=caption>Two sensors on each side rail</div></section>
+<section><div id=panel></div><div id=note role=status></div></section></article>
+<section id=trend hidden><div class=row><b id=series></b><small>Last 60 samples · 1 second</small></div><svg id=plot viewBox="0 0 600 120" preserveAspectRatio=none></svg><div class=row id=range></div></section>
+<details><summary>Wiring & connection guide</summary><p>Use an Arduino Nano ESP32 with Arduino pin numbering and four separate HX711 boards. Install HX711 by Bogdan Necula (bogde). Open Hive.ino in Arduino IDE, accept the folder prompt, upload and close Serial Monitor. Use desktop Chrome or Edge over USB.</p>
+<p>DT / SCK pairs &nbsp; C1 D3 / D2 · C2 D5 / D4 · C3 D7 / D6 · C4 D9 / D8. Use common ground and 3.3 V logic. Connect each bridge according to its datasheet. Serial speed is 115200.</p>
+<p>Calibrate with the hive removed. Isolate each cell mechanically so it carries the entire test mass. After mounting, zero the empty platform and verify the total with a known mass at several positions. Settings persist on the board. History lasts for this session.</p></details></main>
+<script>
+const $=id=>document.getElementById(id),mean=a=>a.reduce((x,y)=>x+y,0)/a.length, names=['Left rear','Left front','Right rear','Right front']
+let mode='home',demo=false,port,writer,cfg=[],draft=[],mass=1,i=0,trials=[],base,buf=[],last=0,historyData=[],selected=-1,loaded=false,ready=false,stamp=0
+function msg(s=''){$('note').textContent=s}
+function btn(label,fn,style='primary'){return '<button class="'+style+'" onclick="'+fn+'">'+label+'</button>'}
+function go(m){
+ mode=m;msg();loaded=false;buf=[]
+ $('heading').textContent=m=='live'?'Hive weight':m=='home'?'Set up your hive scale':'Calibrate your scale'
+ $('trend').hidden=m!='live'
+ let html=''
+ if(m=='home')html='<small>First-time setup</small><h2>Start calibration</h2><p>Teach each sensor to measure the same known weight.</p><ol><li>Connect the board via USB.</li><li>Enter your reference weight in kg.</li><li>Place and remove it 10 times per cell.</li></ol>'+btn('Connect via USB →','connect()')+btn('Explore demo dashboard','simulate()','')
+ if(m=='mass')html='<small>Preparation</small><h2>Reference weight</h2><p>Remove the hive. Each sensor must support the full test mass by itself. A shared platform can give incorrect factors.</p><label for=kg>Known weight (kg)</label><input type=number min=.001 step=.001 id=kg value="'+mass+'">'+btn('Start with cell 1 →','start()')
+ if(['empty','place','remove'].includes(m)){
+ html='<small>Cell '+(i+1)+' of 4 · '+names[i]+'</small><h2>'+({empty:'Clear the sensor',place:'Place '+mass+' kg',remove:'Remove the weight'})[m]+'</h2><p>Use only C'+(i+1)+'. '+(m=='place'?'Center the weight and let it settle.':'Leave the sensor unloaded and let it settle.')+'</p><progress value="'+(10*i+trials.length)+'" max=40></progress><p>'+trials.length+' / 10 placements recorded on C'+(i+1)+'</p><div id=raw></div>'
+ if(demo&&m=='place')html+=btn('Simulate placement','loaded=true;buf=[]','gold')
+ html+=btn(m=='place'?'Record placement '+(trials.length+1):m=='empty'?'Capture zero':'Confirm removal','capture()')+btn('Restart this cell','resetCell()','')
+ }
+ if(m=='review')html='<small>40 / 40 placements</small><h2>Calibration complete</h2><p>Mean factors in counts per kg</p>'+draft.map((c,j)=>'<p>C'+(j+1)+' &nbsp; '+c[1].toFixed(3)+'</p>').join('')+btn(demo?'Finish demo':'Save to board','save(draft)')
+ if(m=='live')html='<small id=metric></small><h2><strong id=value>—</strong> kg</h2><p id=detail></p>'+btn('Show total','selectCell(-1)','')+btn('Zero empty platform','zero()','')+btn('Recalibrate all cells','go(&quot;mass&quot;)')
+ if(m=='waiting')html='<h2>Waiting for board…</h2><p>Check that the HiveScale sketch is running.</p>'
+ if(m!='home')html+=btn(demo?'Exit demo':'Disconnect','disconnect()','')
+ $('panel').innerHTML=html;draw()
+}
+function start(){mass=Number($('kg').value);if(!Number.isFinite(mass)||mass<.001||mass>100000)return msg('Enter a positive reference in kg (minimum 0.001).');draft=[];i=0;resetCell()}
+function resetCell(){trials=[];go('empty')}
+function sample(a){
+ last=Date.now()
+ if(a.length!=4||!a.every(Number.isFinite)){buf=[];msg('Check HX711 connections. Missing or saturated cell.');draw();return}
+ buf.push(a);if(buf.length>10)buf.shift()
+ draw()
+}
+function values(){return [0,1,2,3].map(j=>mean(buf.map(a=>a[j])))}
+function stable(j){let a=buf.map(r=>r[j]);return Math.max(...a)-Math.min(...a)}
+function capture(){
+ if(buf.length<10||Date.now()-last>1500)return msg('Wait for 10 fresh readings.')
+ let x=values()[i],d=x-base,ref=trials[0]?.f*mass
+ if(stable(i)>Math.max(500,Math.abs(ref||0)*.02))return msg('Reading is moving. Let it settle.')
+ if(mode=='place'){
+ if(Math.abs(d)<Math.max(30,stable(i)*5)||ref&&Math.abs(d/ref-1)>.1)return msg('Check the mass and placement. Signal is weak or inconsistent.')
+ trials.push({z:base,f:d/mass});go('remove')
+ }else{
+ if(mode=='remove'&&Math.abs(d)>Math.abs(ref)*.05)return msg('Remove the weight fully before continuing.')
+ if(trials.length==10){draft.push([mean(trials.map(t=>t.z)),mean(trials.map(t=>t.f))]);i++;if(i==4)return go('review');return resetCell()}
+ base=x;go('place')
+ }
+}
+function selectCell(j){if(mode=='live'){selected=j;draw();chart()}}
+function weights(){if(!buf.length||Date.now()-last>1500||cfg.length!=4)return null;let a=values().map((x,j)=>(x-cfg[j][0])/cfg[j][1]);return [...a,a.reduce((x,y)=>x+y)]}
+let prev=''
+function draw(){
+ let live=mode=='live',w=live&&weights(),s=''
+ names.forEach((name,j)=>{
+ let x=j<2?132:388,y=j%2?254:98,on=live?selected==j:['empty','place','remove'].includes(mode)&&i==j
+ s+='<g transform="translate('+x+' '+y+')" '+(live?'role="button" tabindex="0" onclick="selectCell('+j+')" onkeydown="if(event.key===&quot;Enter&quot;)selectCell('+j+')"':'')+'><rect x="-62" y="-32" width="124" height="64" rx="12" fill="'+(on?'#ffbd40':'#fff')+'" stroke="#cbd6c9"/><text text-anchor="middle" fill="#173b32"><tspan y="-7" font-size="13">C'+(j+1)+' · '+name+'</tspan><tspan x="0" y="16" font-weight="bold" font-size="17">'+(w?w[j].toFixed(3)+' kg':on?'Active':live?'—':'●')+'</tspan></text></g>'
+ })
+ if(prev!=s){$('pads').innerHTML=s;prev=s}
+ $('caption').textContent=live?'Select a cell to inspect its weight.':'Two sensors on each side rail'
+ if($('raw'))$('raw').textContent=buf.length?'Raw counts · '+Math.round(values()[i])+' ('+buf.length+'/10)':'Waiting for readings…'
+ if(live){
+ $('metric').textContent=selected<0?'Total hive weight':'C'+(selected+1)+' · '+names[selected]
+ $('value').textContent=w?w[selected<0?4:selected].toFixed(3):'—'
+ $('detail').textContent=!w?'Waiting for all four sensors…':selected<0?'Sum of four load cells':Math.abs(w[4])>.01?(100*w[selected]/w[4]).toFixed(1)+'% of total weight':'Total near zero'
+ }
+}
+function chart(){
+ let a=historyData.map(v=>v[selected<0?4:selected]),lo=Math.min(...a),hi=Math.max(...a)
+ $('series').textContent=selected<0?'Total weight trend':'Cell '+(selected+1)+' trend'
+ $('plot').innerHTML='<path d="M0 10H600M0 60H600M0 110H600" stroke="#dce4df"/><polyline points="'+a.map((v,k)=>k*600/Math.max(1,a.length-1)+','+(60-95*(v-(hi+lo)/2)/Math.max(.01,hi-lo))).join(' ')+'" fill="none" stroke="#198268" stroke-width="3" vector-effect="non-scaling-stroke"/>'
+ $('range').innerHTML=a.length?'<span>Min '+lo.toFixed(3)+' kg</span><span>Max '+hi.toFixed(3)+' kg</span>':'Collecting readings…'
+}
+setInterval(()=>{
+ draw()
+ if(mode=='live'){let w=weights();if(w){historyData.push(w);if(historyData.length>60)historyData.shift()}chart()}
+ if(port&&!ready)send('GET')
+},1000)
+function dashboard(){selected=-1;historyData=[];go('live');chart()}
+const fake=[12000,-13000,14500,11200]
+function simulate(){demo=true;cfg=fake.map(f=>[10000,f]);$('status').textContent='● Demo data';dashboard()}
+setInterval(()=>{if(demo)sample(fake.map((f,j)=>10000+f*(mode=='live'?[8.5,9.1,8.24,9.45][j]+.04*Math.sin(Date.now()/3700+j):loaded&&j==i?mass:0)+Math.random()*4))},100)
+async function save(c){
+ if(demo){cfg=c;dashboard();return}
+ msg('Saving to board…');await send('SAVE,'+c.flat().join(','))
+}
+function zero(){
+ if(buf.length<10||Date.now()-last>1500||cfg.some((c,j)=>stable(j)>Math.abs(c[1])*.05))return msg('Wait for stable readings from all four cells.')
+ if(confirm('Is the hive removed? Set this empty frame to zero?'))save(values().map((v,j)=>[v,cfg[j][1]]))
+}
+async function send(s){try{await writer?.write(new TextEncoder().encode(s+'\n'))}catch{msg('USB write failed. Reconnect the board.')}}
+function line(l){
+ let [tag,...fields]=l.trim().split(','),a=fields.map(Number)
+ if(tag=='RAW')sample(a)
+ if(tag=='FAILED')msg('Save failed. Check board storage and retry.')
+ if(tag=='CFG'&&(a.length==0||a.length==8&&a.every(Number.isFinite)&&a.every((v,j)=>!(j%2)||v!=0))){
+ ready=true;$('status').textContent='● USB connected';cfg=a.length?[0,2,4,6].map(j=>a.slice(j,j+2)):[]
+ if(cfg.length)dashboard();else go('mass')
+ }
+}
+let reader
+async function connect(){
+ if(!navigator.serial)return msg('Open this page directly in desktop Chrome or Edge for USB access.')
+ if(port)return
+ try{
+ port=await navigator.serial.requestPort();await port.open({baudRate:115200})
+ writer=port.writable.getWriter();reader=port.readable.getReader();go('waiting')
+ let dec=new TextDecoder(),pending=''
+ while(true){let {value,done}=await reader.read();if(done)break
+ let lines=(pending+dec.decode(value,{stream:true})).split('\n');pending=lines.pop().slice(-500);lines.forEach(line)}
+ }catch(e){msg(e.message)}
+ finally{reader?.releaseLock();writer?.releaseLock();reader=writer=null;try{await port?.close()}catch{}port=null;ready=false;$('status').textContent='Disconnected';if(!demo&&mode!='home'){go('home');msg('USB session ended.')}}
+}
+function disconnect(){demo=false;reader?.cancel();$('status').textContent='Disconnected';go('home')}
+go('home')
+</script></html>

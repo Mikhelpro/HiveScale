@@ -1,0 +1,32 @@
+# Render Blueprint, free plans. A definition only: it has never been applied. Steps: docs/DEPLOYMENT.md, part 2.
+# The free plan has no background workers and no pre-deploy step, so one web service runs migrations, the MQTT worker
+# and the API together (hivescale-serve). Limits of the free plan, checked 2026-12-12:
+#   - the web service sleeps after 15 minutes without visitors. Boards keep their readings and deliver them on waking.
+#   - the free database expires 30 days after it was created. Back it up and move it, or upgrade it, before then.
+# The region cannot be changed later and must be the same for both.
+services:
+  - type: web
+    name: hivescale
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./infra/Dockerfile
+    dockerContext: .
+    autoDeployTrigger: 'off'
+    healthCheckPath: /healthz
+    envVars:
+      - { key: HIVESCALE_ENV, value: production }
+      - { key: HIVESCALE_AUTH_MODE, value: password }
+      - { key: HIVESCALE_SESSION_HOURS, value: "168" }
+      - { key: HIVESCALE_DATABASE_URL, fromDatabase: { name: hivescale-db, property: connectionString } }
+      - { key: HIVESCALE_PUBLIC_URL, sync: false }
+      - { key: HIVESCALE_MQTT_HOST, sync: false }
+      - { key: HIVESCALE_MQTT_PORT, value: "8883" }
+      - { key: HIVESCALE_MQTT_PASSWORD, sync: false }
+
+databases:
+  - name: hivescale-db
+    plan: free
+    region: frankfurt
+    postgresMajorVersion: "16"
+    ipAllowList: [] # nobody from outside. Add your own address in Render only while you run a command from your computer.

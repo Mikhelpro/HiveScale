@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "device_id": "HS-0007",
+  "installation_id": "install-03",
+  "boot_id": "65c91f2f-3895-4994-bca6-7056ba55221c",
+  "seq": 145,
+  "observed_at": "2026-12-12T03:00:00Z",
+  "uptime_s": 8720,
+  "clock_synced": true,
+  "window_s": 60,
+  "valid_seconds": 59,
+  "cell_g": [
+    8200,
+    7900,
+    8100,
+    7800
+  ],
+  "gross_g": 32000,
+  "range_g": 24,
+  "calibration_version": 3,
+  "tare_version": 1,
+  "faults": [],
+  "rssi_dbm": -69,
+  "firmware": "pilot-1"
+}

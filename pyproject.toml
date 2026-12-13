@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hivescale"
+version = "0.1.0"
+requires-python = ">=3.12"
+# Exact versions, including transitive ones, live in requirements.lock.
+dependencies = [
+  "fastapi", "sqlalchemy>=2", "alembic", "psycopg[binary]", "uvicorn", "paho-mqtt>=2",
+  "argon2-cffi", "jsonschema", "pyjwt[crypto]", "httpx", "pydantic-settings", "tzdata",
+]
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[project.scripts]
+hivescale = "hivescale.cli:main"
+hivescale-worker = "hivescale_worker.main:main"
+hivescale-serve = "hivescale.serve:main"
+hivescale-sim = "hivescale_sim.main:main"
+
+[tool.setuptools]
+packages = ["hivescale", "hivescale.routers", "hivescale.services", "hivescale_worker", "hivescale_sim"]
+[tool.setuptools.package-dir]
+hivescale = "apps/api/hivescale"
+hivescale_worker = "services/worker/hivescale_worker"
+hivescale_sim = "tools/simulator/hivescale_sim"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
