@@ -57,7 +57,12 @@ def create_app() -> FastAPI:
             response.status_code = 503
             return {"database": False}
         fresh = bool(beat and utcnow() - beat.at < timedelta(seconds=60))
-        return {"database": True, "worker": fresh, "mqtt": fresh and beat.mqtt_connected}
+        return {
+            "database": True,
+            "worker": fresh,
+            "mqtt": fresh and beat.mqtt_connected,
+            "worker_detail": beat.detail if beat else None,
+        }
 
     @app.api_route("/api/{rest:path}", methods=["GET", "POST", "PUT", "DELETE"], include_in_schema=False)
     def unknown(rest: str):
